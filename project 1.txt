@@ -1,0 +1,328 @@
+--- index.html ---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance Application</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+        <button onclick="showSignup()">Signup</button>
+    </div>
+
+    <!-- Signup Page -->
+    <div id="signupPage" style="display:none;">
+        <h2>Signup</h2>
+        <input type="text" id="signupUsername" placeholder="Username">
+        <input type="password" id="signupPassword" placeholder="Password">
+        <button onclick="signup()">Create Account</button>
+        <button onclick="goBackToLogin()">Back to Login</button>
+    </div>
+
+    <!-- Main Page -->
+    <div id="mainPage" style="display:none;">
+        <button id="menuButton" onclick="toggleMenu()">Menu</button>
+        <div id="menu" style="display:none;">
+            <button onclick="showCollegeDetails()">College Details</button>
+            <button onclick="showStudentDetails()">Student Details</button>
+            <button onclick="showAttendancePage()">Mark Attendance</button>
+            <button onclick="showAttendancePercentage()">Show Attendance Percentage</button>
+            <button onclick="sendSms()">Send SMS</button>
+            <button onclick="showStudentsList()">Students List</button>
+        </div>
+        <h2>Choose an Option</h2>
+        <div style="float:right;">
+            <button id="profileButton" onclick="showProfile()">P</button>
+        </div>
+    </div>
+
+    <!-- College Details Page -->
+    <div id="collegeDetailsPage" style="display:none;">
+        <h2>Add College</h2>
+        <input type="text" id="collegeName" placeholder="College Name">
+        <input type="text" id="branchName" placeholder="Branch Name">
+        <input type="text" id="sectionName" placeholder="Section Name">
+        <button onclick="addCollege()">Add College</button>
+        <button onclick="goBack()">Back</button>
+        <h3>Colleges Added</h3>
+        <ul id="collegeList"></ul>
+    </div>
+
+    <!-- Student Details Page -->
+    <div id="studentDetailsPage" style="display:none;">
+        <h2>Add Student</h2>
+        <select id="collegeSelector" onchange="updateBranchAndSectionOptions()">
+            <option value="">Select College</option>
+        </select>
+        <select id="branchSelector" onchange="updateSectionOptions()">
+            <option value="">Select Branch</option>
+        </select>
+        <select id="sectionSelector">
+            <option value="">Select Section</option>
+        </select>
+        <input type="text" id="studentName" placeholder="Student Name">
+        <input type="text" id="rollNumber" placeholder="Roll Number">
+        <button onclick="addStudent()">Add Student</button>
+        <button onclick="goBack()">Back</button>
+        <h3>Students Added</h3>
+        <ul id="studentList"></ul>
+    </div>
+
+    <!-- Attendance Page -->
+    <div id="attendancePage" style="display:none;">
+        <h2>Mark Attendance</h2>
+        <input type="date" id="attendanceDate" placeholder="Select Date">
+        <h3>Students</h3>
+        <ul id="attendanceList"></ul>
+        <button onclick="markAttendance()">Mark Attendance</button>
+        <button onclick="goBack()">Back</button>
+    </div>
+
+    <!-- Attendance Percentage Page -->
+    <div id="attendancePercentagePage" style="display:none;">
+        <h2>Attendance Percentage</h2>
+        <input type="number" id="workingDays" placeholder="Enter Total Working Days">
+        <button onclick="calculateAttendancePercentage()">Calculate Percentage</button>
+        <ul id="percentageList"></ul>
+        <button onclick="goBack()">Back</button>
+    </div>
+
+    <!-- Students List Page -->
+    <div id="studentsListPage" style="display:none;">
+        <h2>Students List</h2>
+        <ul id="studentsList"></ul>
+        <button onclick="goBack()">Back</button>
+    </div>
+
+    <!-- Profile Page -->
+    <div id="profilePage" style="display:none;">
+        <h2>Profile</h2>
+        <p>Username: <span id="profileUsername"></span></p>
+        <button onclick="logout()">Logout</button>
+        <button onclick="goBack()">Back</button>
+    </div>
+
+    <script src="script.js"></script>
+
+--- script.js ---
+// @ts-nocheck 
+let userData = {}; // Store user data
+let currentUser = null; // Currently logged-in user
+
+function showSignup() {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('signupPage').style.display = 'block';
+}
+
+function goBackToLogin() {
+    document.getElementById('signupPage').style.display = 'none';
+    document.getElementById('loginPage').style.display = 'block';
+}
+
+function login() {
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    
+    if (userData[username] && userData[username].password === password) {
+        currentUser = username;
+        loadUserDetails();
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('mainPage').style.display = 'block';
+        populateCollegeOptions();
+    } else {
+        alert('Invalid username or password');
+    }
+}
+
+function signup() {
+    const username = document.getElementById('signupUsername').value;
+    const password = document.getElementById('signupPassword').value;
+    
+    if (username && password) {
+        userData[username] = { password: password, colleges: [], students: [] };
+        alert('Account created successfully!');
+        goBackToLogin();
+    } else {
+        alert('Please fill in all fields.');
+    }
+}
+
+function loadUserDetails() {
+    if (!currentUser) return;
+    document.getElementById('profileUsername').textContent = currentUser;
+}
+
+function populateCollegeOptions() {
+    if (!currentUser || !userData[currentUser]) return;
+    const collegeSelector = document.getElementById('collegeSelector');
+    collegeSelector.innerHTML = '<option value="">Select College</option>';
+    userData[currentUser].colleges.forEach(college => {
+        const option = document.createElement('option');
+        option.value = college.collegeName; // Unique identifier for college
+        option.textContent = college.collegeName;
+        collegeSelector.appendChild(option);
+    });
+}
+
+function toggleMenu() {
+    const menu = document.getElementById('menu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function showCollegeDetails() {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('collegeDetailsPage').style.display = 'block';
+}
+
+function showStudentDetails() {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('studentDetailsPage').style.display = 'block';
+}
+
+function showAttendancePage() {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('attendancePage').style.display = 'block';
+    updateAttendanceList();
+}
+
+function showAttendancePercentage() {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('attendancePercentagePage').style.display = 'block';
+}
+
+function showStudentsList() {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('studentsListPage').style.display = 'block';
+    updateStudentsList();
+}
+
+function showProfile() {
+    document.getElementById('profilePage').style.display = 'block';
+    document.getElementById('mainPage').style.display = 'none';
+}
+
+function logout() {
+    alert('Logout successful!');
+    currentUser = null;
+    document.getElementById('profilePage').style.display = 'none';
+    document.getElementById('loginPage').style.display = 'block';
+}
+
+function goBack() {
+    const pages = ['collegeDetailsPage', 'studentDetailsPage', 'attendancePage', 'attendancePercentagePage', 'studentsListPage', 'profilePage'];
+    pages.forEach(page => {
+        document.getElementById(page).style.display = 'none';
+    });
+    document.getElementById('mainPage').style.display = 'block';
+}
+
+// Additional functions for handling colleges and students
+function addCollege() {
+    const collegeName = document.getElementById('collegeName').value;
+    const branchName = document.getElementById('branchName').value;
+    const sectionName = document.getElementById('sectionName').value;
+    
+    if (!currentUser || !userData[currentUser]) {
+        alert('Please log in first.');
+        return;
+    }
+
+    if (collegeName && branchName && sectionName) {
+        userData[currentUser].colleges.push({ collegeName, branchName, sectionName });
+        alert('College added successfully!');
+        document.getElementById('collegeName').value = '';
+        document.getElementById('branchName').value = '';
+        document.getElementById('sectionName').value = '';
+        populateCollegeOptions();
+    } else {
+        alert('Please fill in all fields.');
+    }
+}
+
+function updateBranchAndSectionOptions() {
+    const collegeSelector = document.getElementById('collegeSelector');
+    const branchSelector = document.getElementById('branchSelector');
+    const sectionSelector = document.getElementById('sectionSelector');
+
+    branchSelector.innerHTML = '<option value="">Select Branch</option>'; // Reset branch options
+    sectionSelector.innerHTML = '<option value="">Select Section</option>'; // Reset section options
+
+    const selectedCollege = collegeSelector.value;
+    if (!currentUser || !userData[currentUser]) return;
+
+    userData[currentUser].colleges.forEach(college => {
+        if (college.collegeName === selectedCollege) {
+            const option = document.createElement('option');
+            option.value = college.branchName; // Unique identifier for branch
+            option.textContent = college.branchName;
+            branchSelector.appendChild(option);
+        }
+    });
+
+    updateSectionOptions();
+}
+
+function updateSectionOptions() {
+    const sectionSelector = document.getElementById('sectionSelector');
+    sectionSelector.innerHTML = '<option value="">Select Section</option>'; // Reset section options
+
+    const selectedBranch = document.getElementById('branchSelector').value;
+    if (!currentUser || !userData[currentUser]) return;
+
+    if (selectedBranch) {
+        userData[currentUser].colleges.forEach(college => {
+            if (college.branchName === selectedBranch) {
+                const option = document.createElement('option');
+                option.value = college.sectionName; // Unique identifier for section
+                option.textContent = college.sectionName;
+                sectionSelector.appendChild(option);
+            }
+        });
+    }
+}
+
+function updateStudentNames() {
+    const studentNameInput = document.getElementById('studentName');
+    const selectedBranch = document.getElementById('branchSelector').value;
+    if (!currentUser || !userData[currentUser]) return;
+
+    if (selectedBranch) {
+        const students = userData[currentUser].students.filter(student => student.branch === selectedBranch);
+        const attendanceList = document.getElementById('attendanceList');
+        attendanceList.innerHTML = ''; // Reset attendance list
+
+        students.forEach(student => {
+            const li = document.createElement('li');
+            li.innerHTML = `<input type="checkbox" value="${student.studentName}">${student.studentName} - Roll No: ${student.rollNumber}`;
+            attendanceList.appendChild(li);
+        });
+    }
+}
+
+function addStudent() {
+    const studentName = document.getElementById('studentName').value;
+    const rollNumber = document.getElementById('rollNumber').value;
+    const collegeSelector = document.getElementById('collegeSelector');
+    const branchSelector = document.getElementById('branchSelector');
+    const sectionSelector = document.getElementById('sectionSelector');
+    if (!currentUser || !userData[currentUser]) {
+        alert('Please log in first.');
+        return;
+    }
+
+    if (studentName && rollNumber) {
+        userData[currentUser].students.push({ studentName, rollNumber, branch: branchSelector.value, section: sectionSelector.value });
+        alert('Student added successfully!');
+        document.getElementById('studentName').value = '';
+        document.getElementById('rollNumber').value = '';
+        updateStudentList();
+        updateAttendanceList(); // Update attendance list
+    } else {
+        alert('Please fill in all fields.';
